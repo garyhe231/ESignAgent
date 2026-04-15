@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prepare Fields — {{ env.title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body style="overflow:hidden">
+
+<div id="prepare-root"
+     data-envelope-id="{{ env.id }}"
+     data-page-count="{{ page_count }}"
+     data-recipients="{{ recipients_json | e }}">
+
+  <!-- Top toolbar -->
+  <div style="background:var(--surface);border-bottom:1px solid var(--border);padding:0.5rem 1rem;display:flex;align-items:center;gap:1rem;height:48px">
+    <span style="font-weight:600;font-size:0.95rem">Prepare Fields — {{ env.title }}</span>
+    <span class="text-muted text-sm">Drag fields onto the document</span>
+    <div style="margin-left:auto;display:flex;gap:0.75rem;align-items:center">
+      <span id="status-msg" style="font-size:0.85rem"></span>
+      <button class="btn btn-primary btn-sm" id="save-btn">Save Fields</button>
+      <a href="/envelopes/{{ env.id }}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
+  </div>
+
+  <div class="prepare-layout">
+    <!-- Left: Field palette -->
+    <div class="prepare-panel">
+      <div class="panel-title">Field Types</div>
+      <div class="field-palette">
+        <div class="field-item" data-type="signature"><span class="fi-icon">✍️</span>Signature</div>
+        <div class="field-item" data-type="initials"><span class="fi-icon">🖊</span>Initials</div>
+        <div class="field-item" data-type="date"><span class="fi-icon">📅</span>Date</div>
+        <div class="field-item" data-type="text"><span class="fi-icon">📝</span>Text</div>
+        <div class="field-item" data-type="checkbox"><span class="fi-icon">☑️</span>Checkbox</div>
+      </div>
+    </div>
+
+    <!-- Center: Page viewer -->
+    <div class="prepare-center">
+      <div class="page-nav">
+        <button id="prev-btn" disabled>◀ Prev</button>
+        <span id="page-label">Page 1 of {{ page_count }}</span>
+        <button id="next-btn" {% if page_count <= 1 %}disabled{% endif %}>Next ▶</button>
+      </div>
+      <div id="page-container" class="page-container">
+        <img id="page-img" src="" alt="Document page" style="display:block;max-width:840px;width:100%">
+      </div>
+    </div>
+
+    <!-- Right: Recipients & placed fields -->
+    <div class="prepare-panel">
+      <div class="panel-title">Assign To</div>
+      <div id="recipient-btns"></div>
+
+      <hr class="divider">
+      <div class="panel-title">Fields on This Page</div>
+      <div id="fields-list"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/prepare.js"></script>
+</body>
+</html>

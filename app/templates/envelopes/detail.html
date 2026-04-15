@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ env.title }} — ESignAgent{% endblock %}
+{% block content %}
+<div class="container" style="max-width:780px">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ env.title }}</h1>
+      <span class="badge badge-{{ env.status }}">{{ env.status }}</span>
+    </div>
+    <a href="/" class="btn btn-secondary btn-sm">Back</a>
+  </div>
+
+  <!-- Info card -->
+  <div class="card">
+    <div class="panel-title">Details</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.5rem">
+      <div>
+        <div class="text-muted text-sm">Document</div>
+        <div>{{ doc.original_filename if doc else '—' }}</div>
+      </div>
+      <div>
+        <div class="text-muted text-sm">Created</div>
+        <div>{{ env.created_at.strftime('%b %d, %Y %H:%M') if env.created_at else '—' }}</div>
+      </div>
+      {% if env.sent_at %}
+      <div>
+        <div class="text-muted text-sm">Sent</div>
+        <div>{{ env.sent_at.strftime('%b %d, %Y %H:%M') }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% if env.message %}
+    <div class="mt-2">
+      <div class="text-muted text-sm">Message</div>
+      <div style="margin-top:0.25rem">{{ env.message }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Actions -->
+  <div class="card mt-2">
+    <div class="panel-title">Actions</div>
+    <div class="card-actions mt-1">
+      {% if env.status in ['draft', 'sent'] %}
+      <a href="/envelopes/{{ env.id }}/prepare" class="btn btn-secondary">Prepare Fields</a>
+      {% endif %}
+      {% if env.status == 'draft' %}
+      <button class="btn btn-primary" id="send-btn">Send for Signing</button>
+      {% endif %}
+      {% if env.status == 'completed' %}
+      <a href="/envelopes/{{ env.id }}/download" class="btn btn-success">Download Signed PDF</a>
+      {% endif %}
+      {% if env.status not in ['completed', 'voided'] %}
+      <button class="btn btn-danger btn-sm" id="void-btn">Void</button>
+      {% endif %}
+    </div>
+    <div id="action-msg" style="margin-top:0.5rem;font-size:0.85rem"></div>
+  </div>
+
+  <!-- Recipients -->
+  <div class="card mt-2">
+    <div class="panel-title">Recipients</div>
+    <table class="recipients-list mt-1">
+      <thead>
+        <tr>
+          <th>#</th><th>Name</th><th>Email</th><th>Status</th><th>Signed</th><th>Signing Link</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recipients %}
+        <tr>
+          <td>{{ r.signing_order }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.email }}</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+          <td class="text-muted text-sm">{{ r.signed_at.strftime('%b %d %H:%M') if r.signed_at else '—' }}</td>
+          <td>
+            <div class="sign-link-wrap">
+              <input class="sign-link-input" readonly value="{{ base_url }}/sign/{{ r.token }}">
+              <button class="btn btn-secondary btn-sm copy-btn" data-url="{{ base_url }}/sign/{{ r.token }}">Copy</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const envId = {{ env.id }};
+const status = '{{ env.status }}';
+
+// Copy signing link
+document.querySelectorAll('.copy-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    navigator.clipboard.writeText(btn.dataset.url).then(() => {
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    });
+  });
+});
+
+// Send
+const sendBtn = document.getElementById('send-btn');
+if (sendBtn) {
+  sendBtn.addEventListener('click', async () => {
+    sendBtn.disabled = true;
+    const res = await fetch(`/api/envelopes/${envId}/send`, { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('action-msg').textContent = 'Sent! Share the signing links below.';
+      document.getElementById('action-msg').style.color = 'var(--success)';
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      document.getElementById('action-msg').textContent = data.detail || 'Error sending';
+      document.getElementById('action-msg').style.color = 'var(--danger)';
+      sendBtn.disabled = false;
+    }
+  });
+}
+
+// Void
+const voidBtn = document.getElementById('void-btn');
+if (voidBtn) {
+  voidBtn.addEventListener('click', async () => {
+    if (!confirm('Void this envelope? Signing links will stop working.')) return;
+    voidBtn.disabled = true;
+    const res = await fetch(`/api/envelopes/${envId}/void`, { method: 'POST' });
+    if (res.ok) {
+      location.reload();
+    } else {
+      const data = await res.json();
+      alert(data.detail || 'Error voiding');
+      voidBtn.disabled = false;
+    }
+  });
+}
+</script>
+{% endblock %}

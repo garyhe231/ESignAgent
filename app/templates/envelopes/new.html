@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}New Envelope — ESignAgent{% endblock %}
+{% block content %}
+<div class="container" style="max-width:680px">
+  <div class="page-header">
+    <h1 class="page-title">New Envelope</h1>
+    <a href="/" class="btn btn-secondary btn-sm">Back</a>
+  </div>
+
+  <form id="envelope-form" enctype="multipart/form-data" method="POST" action="/envelopes">
+    <input type="hidden" name="recipients_json" id="recipients-json-input">
+
+    <div class="card">
+      <div class="panel-title">Document</div>
+
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Service Agreement" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Message to recipients (optional)</label>
+        <textarea name="message" class="form-control" placeholder="Please review and sign the attached document."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">PDF Document</label>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" name="file" id="pdf-input" accept=".pdf" required>
+          <div id="upload-label">
+            <div style="font-size:2rem">📎</div>
+            <div>Click to select a PDF</div>
+            <div class="upload-hint">Only PDF files are supported</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-2">
+      <div class="panel-title">Recipients</div>
+      <p class="text-muted text-sm mt-1" style="margin-bottom:0.75rem">Add people who need to sign. Set the signing order to control who signs first.</p>
+
+      <div id="recipients-container"></div>
+
+      <button type="button" class="btn btn-secondary btn-sm mt-1" id="add-recipient-btn">+ Add Recipient</button>
+    </div>
+
+    <div style="display:flex;gap:1rem;margin-top:1.5rem;justify-content:flex-end">
+      <a href="/" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary" id="submit-btn">Create Envelope</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const recipientsContainer = document.getElementById('recipients-container');
+let recipientCount = 0;
+
+function addRecipient() {
+  recipientCount++;
+  const idx = recipientCount;
+  const div = document.createElement('div');
+  div.className = 'card mt-1';
+  div.dataset.idx = idx;
+  div.style.padding = '0.75rem 1rem';
+  div.innerHTML = `
+    <div style="display:flex;gap:0.75rem;align-items:flex-start">
+      <div class="form-group" style="flex:2;margin-bottom:0">
+        <label class="form-label">Name</label>
+        <input type="text" class="form-control r-name" placeholder="Full name" required>
+      </div>
+      <div class="form-group" style="flex:2;margin-bottom:0">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-control r-email" placeholder="email@example.com" required>
+      </div>
+      <div class="form-group" style="flex:1;margin-bottom:0">
+        <label class="form-label">Order</label>
+        <input type="number" class="form-control r-order" value="${idx}" min="1" style="width:70px">
+      </div>
+      <div style="padding-top:1.6rem">
+        <button type="button" class="btn btn-danger btn-sm remove-btn" data-idx="${idx}">✕</button>
+      </div>
+    </div>`;
+  div.querySelector('.remove-btn').addEventListener('click', () => div.remove());
+  recipientsContainer.appendChild(div);
+}
+
+document.getElementById('add-recipient-btn').addEventListener('click', addRecipient);
+
+// Upload zone
+const uploadZone = document.getElementById('upload-zone');
+const pdfInput = document.getElementById('pdf-input');
+uploadZone.addEventListener('click', () => pdfInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) {
+    pdfInput.files = e.dataTransfer.files;
+    document.getElementById('upload-label').innerHTML = `<div style="font-size:2rem">✅</div><div>${e.dataTransfer.files[0].name}</div>`;
+  }
+});
+pdfInput.addEventListener('change', () => {
+  if (pdfInput.files[0]) {
+    document.getElementById('upload-label').innerHTML = `<div style="font-size:2rem">✅</div><div>${pdfInput.files[0].name}</div>`;
+  }
+});
+
+// Form submit — serialize recipients
+document.getElementById('envelope-form').addEventListener('submit', e => {
+  const cards = recipientsContainer.querySelectorAll('[data-idx]');
+  if (cards.length === 0) {
+    e.preventDefault();
+    alert('Please add at least one recipient.');
+    return;
+  }
+  const recs = Array.from(cards).map(card => ({
+    name: card.querySelector('.r-name').value.trim(),
+    email: card.querySelector('.r-email').value.trim(),
+    signing_order: parseInt(card.querySelector('.r-order').value, 10) || 1,
+  }));
+  document.getElementById('recipients-json-input').value = JSON.stringify(recs);
+});
+
+// Add one recipient by default
+addRecipient();
+</script>
+{% endblock %}

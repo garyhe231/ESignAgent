@@ -1,0 +1,10 @@
+*.db
+*.db-shm
+*.db-wal
+uploads/
+outputs/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.DS_Store

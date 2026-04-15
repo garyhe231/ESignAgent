@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign — {{ env.title }}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- Fields data blob -->
+<script type="application/json" id="fields-data">{{ fields_json | safe }}</script>
+
+<div class="sign-layout">
+  <div class="sign-header">
+    <div>
+      <h1>{{ env.title }}</h1>
+      <span class="text-muted text-sm">Signing as <strong>{{ recipient.name }}</strong></span>
+    </div>
+    <div id="sign-page-nav" style="display:flex;gap:0.5rem;align-items:center">
+      <button id="sign-prev-btn" class="btn btn-secondary btn-sm" disabled>◀</button>
+      <span id="sign-page-label" class="text-muted text-sm">Page 1</span>
+      <button id="sign-next-btn" class="btn btn-secondary btn-sm">▶</button>
+    </div>
+  </div>
+
+  <div class="sign-body">
+    {% if env.message %}
+    <div class="sign-meta">
+      <div class="text-muted text-sm">Message from sender:</div>
+      <div class="sign-message">{{ env.message }}</div>
+    </div>
+    {% endif %}
+
+    <div id="sign-page-container" class="page-container">
+      <img id="sign-page-img" src="" alt="Document page" style="display:block;max-width:840px;width:100%">
+    </div>
+  </div>
+
+  <div class="sign-finish-bar">
+    <span id="required-notice" class="required-notice"></span>
+    <button class="btn btn-success" id="finish-btn" disabled>Finish Signing</button>
+  </div>
+</div>
+
+<!-- Signature modal -->
+<div class="sig-modal-backdrop hidden" id="sig-modal">
+  <div class="sig-modal">
+    <div class="sig-modal-title">Add Signature</div>
+    <div class="sig-tabs">
+      <button class="sig-tab active" data-tab="draw">Draw</button>
+      <button class="sig-tab" data-tab="type">Type</button>
+    </div>
+
+    <div id="draw-panel">
+      <canvas id="sig-canvas" width="440" height="140" style="height:140px"></canvas>
+      <div style="margin-top:0.4rem;display:flex;gap:0.5rem">
+        <button class="btn btn-secondary btn-sm" id="clear-canvas-btn">Clear</button>
+      </div>
+    </div>
+
+    <div id="type-panel" style="display:none">
+      <input id="sig-type-input" type="text" placeholder="Type your name" autocomplete="off">
+    </div>
+
+    <div class="sig-modal-actions">
+      <button class="btn btn-secondary" id="cancel-sig-btn">Cancel</button>
+      <button class="btn btn-primary" id="confirm-sig-btn">Use This Signature</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden root for sign.js data -->
+<div id="sign-root"
+     data-token="{{ token }}"
+     data-page-count="{{ doc.page_count }}"
+     data-recipient-id="{{ recipient.id }}"
+     data-envelope-id="{{ doc.envelope_id }}"
+     style="display:none">
+</div>
+
+<script src="/static/js/sign.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ESignAgent{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">Envelopes</h1>
+    <a href="/envelopes/new" class="btn btn-primary">+ New Envelope</a>
+  </div>
+
+  {% if env_data %}
+    {% for item in env_data %}
+    {% set env = item.envelope %}
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ env.title }}</div>
+          <div class="card-meta">
+            Created {{ env.created_at.strftime('%b %d, %Y %H:%M') if env.created_at else '—' }}
+            &nbsp;·&nbsp; {{ item.recipient_count }} recipient{{ 's' if item.recipient_count != 1 else '' }}
+          </div>
+        </div>
+        <span class="badge badge-{{ env.status }}">{{ env.status }}</span>
+      </div>
+      {% if env.message %}
+      <p class="text-muted text-sm mt-1">{{ env.message }}</p>
+      {% endif %}
+      <div class="card-actions">
+        <a href="/envelopes/{{ env.id }}" class="btn btn-secondary btn-sm">View</a>
+        {% if env.status in ['draft', 'sent'] %}
+        <a href="/envelopes/{{ env.id }}/prepare" class="btn btn-secondary btn-sm">Prepare Fields</a>
+        {% endif %}
+        {% if env.status == 'completed' %}
+        <a href="/envelopes/{{ env.id }}/download" class="btn btn-success btn-sm">Download Signed</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📄</div>
+    <p>No envelopes yet. Create your first one to get started.</p>
+    <a href="/envelopes/new" class="btn btn-primary">Create Envelope</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
